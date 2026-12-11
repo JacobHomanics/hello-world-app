@@ -6,6 +6,14 @@ import { supabase } from '../lib/supabase';
 
 type Entry = { name: string; surname: string; level: number };
 
+// Shown to visitors who are not signed in.
+const EXAMPLES = [
+  { name: 'Jake', surname: 'Hotmanics' },
+  { name: 'Dot', surname: 'Featherfang' },
+  { name: 'Tyr', surname: 'Thunder' },
+  { name: 'Gors', surname: 'Swifthoof' },
+];
+
 export default function MyCharacters({ onSelect }: { onSelect: (name: string, surname: string) => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [characters, setCharacters] = useState<Entry[]>([]);
@@ -80,9 +88,19 @@ export default function MyCharacters({ onSelect }: { onSelect: (name: string, su
           </Pressable>
         </>
       ) : (
-        <Pressable style={styles.button} onPress={signIn}>
-          <Text style={styles.buttonText}>Sign in with Battle.net</Text>
-        </Pressable>
+        <>
+          <Pressable style={styles.button} onPress={signIn}>
+            <Text style={styles.buttonText}>Sign in with Battle.net</Text>
+          </Pressable>
+          <Text style={styles.muted}>Or try an example:</Text>
+          {EXAMPLES.map((c) => (
+            <Pressable key={`${c.name}-${c.surname}`} style={styles.row} onPress={() => onSelect(c.name, c.surname)}>
+              <Text>
+                {c.name} {c.surname}
+              </Text>
+            </Pressable>
+          ))}
+        </>
       )}
       {message ? <Text style={styles.muted}>{message}</Text> : null}
     </View>
