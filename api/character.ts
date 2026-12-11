@@ -40,14 +40,6 @@ export async function GET(request: Request) {
     if (res.status === 404) return fail(404, 'Character not found.');
     if (!res.ok) return fail(502, `Battle.net returned an error (${res.status}).`);
 
-    // TEMPORARY: inspect the shape of Blizzard's item data.
-    if (new URL(request.url).searchParams.get('raw') === '1') {
-      const equipment = await gearRes.json();
-      const first = equipment.equipped_items?.[0];
-      const media = await fetch(first.media.key.href, { headers: { Authorization: `Bearer ${token}` } });
-      return Response.json({ items: equipment.equipped_items, mediaStatus: media.status, media: await media.json() });
-    }
-
     const c = await res.json();
     await track(name, surname);
     // A failed gear request should not hide the character.
