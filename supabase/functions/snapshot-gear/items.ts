@@ -23,7 +23,11 @@ async function extra(raw: any, token: string) {
   const get = async (url?: string) => {
     if (!url) return null;
     try {
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      let res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 429) {
+        await new Promise((done) => setTimeout(done, 1100));
+        res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      }
       return res.ok ? await res.json() : null;
     } catch {
       return null;
@@ -76,11 +80,15 @@ export const basic = (raw: any): Item => ({
   quality: raw.quality?.type ?? 'COMMON',
 });
 
+// A few items at a time: Blizzard rejects large bursts.
 export async function detailed(items: any[], token: string): Promise<Item[]> {
-  return Promise.all(
-    items.map(async (raw) => {
+  const result: Item[] = [];
+  for (let i = 0; i < items.length; i += 4) {
+    const batch = items.slice(i, i + 4).map(async (raw) => {
       const { icon, level } = await extra(raw, token);
       return { ...basic(raw), id: raw.item?.id, icon, type: raw.item_subclass?.name, lines: tooltip(raw, level) };
-    }),
-  );
+    });
+    result.push(...(await Promise.all(batch)));
+  }
+  return result;
 }
