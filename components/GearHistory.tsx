@@ -8,7 +8,7 @@ import GearList from './GearList';
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-// Row level security returns rows only for the signed-in player's own characters.
+// Every looked-up character is tracked, so history is visible to everyone.
 export default function GearHistory({ name, surname }: { name: string; surname: string }) {
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [tab, setTab] = useState<'changes' | 'snapshots'>('changes');
@@ -22,14 +22,14 @@ export default function GearHistory({ name, surname }: { name: string; surname: 
       const { data } = await supabase
         .from('character_snapshots')
         .select('id, level, gear, taken_at')
-        .eq('name', name)
-        .eq('surname', surname)
+        .ilike('name', name)
+        .ilike('surname', surname)
         .order('taken_at', { ascending: false })
         .limit(200);
       if (active && data) setSnapshots(data);
     }
     load();
-    const timer = setInterval(load, 60_000);
+    const timer = setInterval(load, 20_000);
     return () => {
       active = false;
       clearInterval(timer);
@@ -42,7 +42,7 @@ export default function GearHistory({ name, surname }: { name: string; surname: 
     <View style={styles.box}>
       <Text style={styles.title}>History (last 30 days)</Text>
       {snapshots.length === 0 ? (
-        <Text style={styles.muted}>No history yet. Sign in to track your own characters.</Text>
+        <Text style={styles.muted}>Tracking started. The first snapshot appears within a minute or two.</Text>
       ) : (
         <>
           <View style={styles.tabs}>

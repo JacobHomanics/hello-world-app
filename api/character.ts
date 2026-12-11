@@ -2,6 +2,22 @@ import { getToken, REGION } from '../server/blizzard';
 
 const NAME = /^\p{L}{2,24}$/u;
 
+// Starts gear history for this character. A failure here must not break the lookup.
+async function track(name: string, surname: string) {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  try {
+    const res = await fetch(`${url}/rest/v1/rpc/track_character`, {
+      method: 'POST',
+      headers: { apikey: key!, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_name: name, p_surname: surname }),
+    });
+    if (!res.ok) console.error(`Tracking failed (${res.status})`);
+  } catch (error) {
+    console.error('Tracking failed', (error as Error).message);
+  }
+}
+
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function GET(request: Request) {
@@ -25,6 +41,7 @@ export async function GET(request: Request) {
     if (!res.ok) return fail(502, `Battle.net returned an error (${res.status}).`);
 
     const c = await res.json();
+    await track(name, surname);
     // A failed gear request should not hide the character.
     const gear = gearRes.ok
       ? ((await gearRes.json()).equipped_items ?? []).map((item: any) => ({

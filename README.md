@@ -14,4 +14,4 @@ The app includes a WoW Forever character lookup (US). The `/api` functions need 
 
 Sign-in uses a Supabase custom provider named `custom:battlenet-oauth` (OAuth2 type, because Supabase cannot read Battle.net's OIDC signing keys) (web only). Database changes are in `supabase/migrations`.
 
-Gear history: the `snapshot-gear` Edge Function runs every minute and saves a snapshot only when level or gear changes. It needs the `BLIZZARD_CLIENT_SECRET` function secret.
+Gear history: the `snapshot-gear` Edge Function runs every minute and saves a snapshot only when level or gear changes. It tracks every looked-up character (and signed-in players' lists), up to 200; no sign-in needed. It needs the `BLIZZARD_CLIENT_SECRET` function secret.
