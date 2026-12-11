@@ -25,6 +25,16 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const surnameInput = useRef<TextInput>(null);
+  const scroller = useRef<ScrollView>(null);
+  const layoutY = useRef(0);
+  const mainY = useRef(0);
+
+  // On narrow screens the result sits below the search, so bring it into view.
+  useEffect(() => {
+    if (!wide && (character || error)) {
+      scroller.current?.scrollTo({ y: styles.container.paddingTop + layoutY.current + mainY.current - 12, animated: true });
+    }
+  }, [character, error]);
 
   useEffect(() => {
     checkSupabase().then(setSupabaseOk);
@@ -67,14 +77,14 @@ export default function App() {
   const tint = classColor[character?.characterClass ?? ''] ?? color.gold;
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.shell}>
         <View>
           <Text accessibilityRole="header" style={styles.title}>WoW Forever Character Lookup</Text>
           <Text style={styles.muted}>Gear and history for any character in the US region</Text>
         </View>
 
-        <View style={[styles.layout, wide && styles.layoutWide]}>
+        <View style={[styles.layout, wide && styles.layoutWide]} onLayout={(e) => (layoutY.current = e.nativeEvent.layout.y)}>
           <View style={[styles.sidebar, wide && styles.sidebarWide]}>
             <View style={styles.search}>
               <TextInput
@@ -118,7 +128,7 @@ export default function App() {
             />
           </View>
 
-          <View style={[styles.main, wide && styles.mainWide]}>
+          <View style={[styles.main, wide && styles.mainWide]} onLayout={(e) => (mainY.current = e.nativeEvent.layout.y)}>
             {loading ? (
               <View style={styles.empty}>
                 <ActivityIndicator color={color.gold} />
