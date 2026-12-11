@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { describeChanges, type Snapshot } from '../lib/history';
 import { supabase } from '../lib/supabase';
+import { color } from '../lib/theme';
 import GearList from './GearList';
 
 const when = (iso: string) =>
@@ -40,7 +41,7 @@ export default function GearHistory({ name, surname }: { name: string; surname: 
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>History (last 30 days)</Text>
+      <Text style={styles.muted}>Last 30 days</Text>
       {snapshots.length === 0 ? (
         <Text style={styles.muted}>Tracking started. The first snapshot appears within a minute or two.</Text>
       ) : (
@@ -61,7 +62,7 @@ export default function GearHistory({ name, surname }: { name: string; surname: 
               {changes.map((change, i) => (
                 <View key={`${change.snapshotId}-${i}`}>
                   <Text style={styles.muted}>{when(change.takenAt)}</Text>
-                  <Text>{change.text}</Text>
+                  <Text style={styles.text}>{change.text}</Text>
                 </View>
               ))}
             </>
@@ -84,12 +85,12 @@ export default function GearHistory({ name, surname }: { name: string; surname: 
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: 12, gap: 8 },
-  title: { fontWeight: '600' },
-  muted: { color: '#666' },
-  tabs: { flexDirection: 'row', gap: 16 },
-  tab: { color: '#0070dd' },
-  activeTab: { fontWeight: '600', textDecorationLine: 'underline' },
-  snapshot: { gap: 4 },
-  link: { color: '#0070dd' },
+  box: { gap: 12 },
+  text: { color: color.text },
+  muted: { color: color.muted },
+  tabs: { flexDirection: 'row', gap: 20 },
+  tab: { color: color.muted },
+  activeTab: { color: color.gold, fontWeight: '600' },
+  snapshot: { gap: 8 },
+  link: { color: color.gold },
 });

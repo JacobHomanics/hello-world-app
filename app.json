@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Hello World App",
+    "name": "WoW Forever Character Lookup",
     "slug": "hello-world-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "web": { "bundler": "metro", "output": "single" }
   }
 }

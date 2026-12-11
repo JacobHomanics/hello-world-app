@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { supabase } from '../lib/supabase';
+import { color } from '../lib/theme';
+import Chip from './Chip';
 
 type Entry = { name: string; surname: string; level: number };
 
@@ -12,9 +14,12 @@ const EXAMPLES = [
   { name: 'Dot', surname: 'Featherfang' },
   { name: 'Tyr', surname: 'Thunder' },
   { name: 'Gors', surname: 'Swifthoof' },
+  { name: 'Korrasor', surname: 'Ra' },
 ];
 
-export default function MyCharacters({ onSelect }: { onSelect: (name: string, surname: string) => void }) {
+type Props = { selected?: string; onSelect: (name: string, surname: string) => void };
+
+export default function MyCharacters({ selected, onSelect }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [characters, setCharacters] = useState<Entry[]>([]);
   const [message, setMessage] = useState('');
@@ -68,51 +73,48 @@ export default function MyCharacters({ onSelect }: { onSelect: (name: string, su
   }
 
   // Native sign-in needs a deep link, which is not set up yet.
-  if (Platform.OS !== 'web') return null;
+  const canSignIn = Platform.OS === 'web';
+
+  const chip = (c: { name: string; surname: string; level?: number }) => {
+    const full = `${c.name} ${c.surname}`;
+    return (
+      <Chip
+        key={full}
+        label={full}
+        detail={c.level ? String(c.level) : undefined}
+        selected={selected?.toLowerCase() === full.toLowerCase()}
+        onPress={() => onSelect(c.name, c.surname)}
+      />
+    );
+  };
 
   return (
     <View style={styles.box}>
+      <Text style={styles.title}>{session ? 'My characters' : 'Try one of these'}</Text>
+      <View style={styles.chips}>{(session ? characters : EXAMPLES).map(chip)}</View>
+      {message ? <Text style={styles.muted}>{message}</Text> : null}
       {session ? (
+        <Pressable accessibilityRole="button" onPress={() => supabase.auth.signOut()}>
+          <Text style={styles.link}>Sign out</Text>
+        </Pressable>
+      ) : canSignIn ? (
         <>
-          <Text style={styles.title}>My characters</Text>
-          {characters.map((c) => (
-            <Pressable key={`${c.name}-${c.surname}`} style={styles.row} onPress={() => onSelect(c.name, c.surname)}>
-              <Text>
-                {c.name} {c.surname}
-              </Text>
-              <Text style={styles.muted}>Level {c.level}</Text>
-            </Pressable>
-          ))}
-          <Pressable onPress={() => supabase.auth.signOut()}>
-            <Text style={styles.link}>Sign out</Text>
-          </Pressable>
-        </>
-      ) : (
-        <>
-          <Pressable style={styles.button} onPress={signIn}>
+          <Pressable accessibilityRole="button" style={styles.button} onPress={signIn}>
             <Text style={styles.buttonText}>Sign in with Battle.net</Text>
           </Pressable>
-          <Text style={styles.muted}>Or try an example:</Text>
-          {EXAMPLES.map((c) => (
-            <Pressable key={`${c.name}-${c.surname}`} style={styles.row} onPress={() => onSelect(c.name, c.surname)}>
-              <Text>
-                {c.name} {c.surname}
-              </Text>
-            </Pressable>
-          ))}
+          <Text style={styles.muted}>Sign in to list your own characters.</Text>
         </>
-      )}
-      {message ? <Text style={styles.muted}>{message}</Text> : null}
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { width: '100%', maxWidth: 320, marginTop: 16, gap: 8 },
-  title: { fontWeight: '600' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12 },
-  muted: { color: '#666' },
-  link: { color: '#0070dd' },
-  button: { backgroundColor: '#0070dd', borderRadius: 8, padding: 14, alignItems: 'center' },
+  box: { gap: 12 },
+  title: { color: color.text, fontWeight: '600' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  muted: { color: color.muted, fontSize: 13 },
+  link: { color: color.gold },
+  button: { backgroundColor: '#0e6fd6', borderRadius: 8, padding: 12, alignItems: 'center', marginTop: 4 },
   buttonText: { color: '#fff', fontWeight: '600' },
 });
