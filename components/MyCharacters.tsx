@@ -50,7 +50,7 @@ export default function MyCharacters({ onSelect }: { onSelect: (name: string, su
 
   async function signIn() {
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'custom:battlenet',
+      provider: 'custom:battlenet-oauth',
       options: {
         scopes: 'openid wow.profile',
         redirectTo: Platform.OS === 'web' ? window.location.origin : undefined,
