@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Hello World App",
+    "slug": "hello-world-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": { "bundler": "metro", "output": "single" }
+  }
+}
