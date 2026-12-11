@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { basic, detailed, type Item } from './items.ts';
 
 const CLIENT_ID = '6a003a0f68524696be31ac93a17c8383'; // public identifier
 const MAX_TRACKED = 200; // two requests each per minute; Blizzard allows 36,000 an hour
@@ -6,7 +7,6 @@ const API = 'https://us.api.blizzard.com/profile/wow/character';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-type Item = { slot: string; name: string; quality: string };
 const signature = (level: number, gear: Item[]) =>
   JSON.stringify([level, gear.map((i) => `${i.slot}|${i.name}|${i.quality}`).sort()]);
 
@@ -39,15 +39,13 @@ async function snapshot(token: string, name: string, surname: string) {
   if (!profileRes.ok || !gearRes.ok) return 'skipped';
 
   const level: number = (await profileRes.json()).level;
-  const gear: Item[] = ((await gearRes.json()).equipped_items ?? []).map((item: any) => ({
-    slot: item.slot?.name ?? 'Unknown',
-    name: item.name ?? 'Unknown item',
-    quality: item.quality?.type ?? 'COMMON',
-  }));
+  const raw: any[] = (await gearRes.json()).equipped_items ?? [];
+  const gear: Item[] = raw.map(basic);
 
   const { data: last, error } = await db
     .from('character_snapshots')
     .select('id, level, gear')
+    .eq('sample', false)
     .ilike('name', name)
     .ilike('surname', surname)
     .order('taken_at', { ascending: false })
@@ -56,10 +54,15 @@ async function snapshot(token: string, name: string, surname: string) {
   if (error) throw error;
 
   if (last && signature(last.level, last.gear) === signature(level, gear)) {
-    await db.from('character_snapshots').update({ checked_at: new Date().toISOString() }).eq('id', last.id);
+    // Older snapshots have no icons or tooltips; fill them in once.
+    const missing = last.gear.some((i: Item) => !i.icon);
+    await db
+      .from('character_snapshots')
+      .update({ checked_at: new Date().toISOString(), ...(missing && { gear: await detailed(raw, token) }) })
+      .eq('id', last.id);
     return 'unchanged';
   }
-  const { error: insertError } = await db.from('character_snapshots').insert({ name, surname, level, gear });
+  const { error: insertError } = await db.from('character_snapshots').insert({ name, surname, level, gear: await detailed(raw, token) });
   if (insertError) throw insertError;
   return 'saved';
 }

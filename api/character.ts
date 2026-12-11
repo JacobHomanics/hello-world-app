@@ -1,4 +1,5 @@
 import { getToken, REGION } from '../server/blizzard';
+import { detailed } from '../supabase/functions/snapshot-gear/items';
 
 const NAME = /^\p{L}{2,24}$/u;
 
@@ -44,11 +45,7 @@ export async function GET(request: Request) {
     await track(name, surname);
     // A failed gear request should not hide the character.
     const gear = gearRes.ok
-      ? ((await gearRes.json()).equipped_items ?? []).map((item: any) => ({
-          slot: item.slot?.name ?? 'Unknown',
-          name: item.name ?? 'Unknown item',
-          quality: item.quality?.type ?? 'COMMON',
-        }))
+      ? await detailed((await gearRes.json()).equipped_items ?? [], token)
       : null;
 
     return Response.json({
