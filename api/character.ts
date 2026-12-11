@@ -15,15 +15,27 @@ export async function GET(request: Request) {
   try {
     const token = await getToken();
     const slug = encodeURIComponent(`${name}-${surname}`);
-    const res = await fetch(
-      `https://${REGION}.api.blizzard.com/profile/wow/character/${slug}?namespace=profile-forever-${REGION}&locale=en_US`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
+    const get = (path: string) =>
+      fetch(
+        `https://${REGION}.api.blizzard.com/profile/wow/character/${slug}${path}?namespace=profile-forever-${REGION}&locale=en_US`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+    const [res, gearRes] = await Promise.all([get(''), get('/equipment')]);
     if (res.status === 404) return fail(404, 'Character not found.');
     if (!res.ok) return fail(502, `Battle.net returned an error (${res.status}).`);
 
     const c = await res.json();
+    // A failed gear request should not hide the character.
+    const gear = gearRes.ok
+      ? ((await gearRes.json()).equipped_items ?? []).map((item: any) => ({
+          slot: item.slot?.name ?? 'Unknown',
+          name: item.name ?? 'Unknown item',
+          quality: item.quality?.type ?? 'COMMON',
+        }))
+      : null;
+
     return Response.json({
+      gear,
       name: [c.name, c.surname].filter(Boolean).join(' '),
       race: c.race?.name ?? 'Unknown',
       level: c.level,

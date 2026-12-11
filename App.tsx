@@ -1,10 +1,21 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { checkSupabase } from './lib/supabase';
 
-type Character = { name: string; race: string; level: number; characterClass: string };
+type Item = { slot: string; name: string; quality: string };
+type Character = { name: string; race: string; level: number; characterClass: string; gear: Item[] | null };
+
+// Standard WoW rarity colors, darkened where needed to read on white.
+const QUALITY_COLORS: Record<string, string> = {
+  POOR: '#7a7a7a',
+  COMMON: '#222',
+  UNCOMMON: '#137a00',
+  RARE: '#0070dd',
+  EPIC: '#a335ee',
+  LEGENDARY: '#c26100',
+};
 
 const label = (ok: boolean | null) => (ok === null ? 'checking...' : ok ? 'connected' : 'not connected');
 
@@ -44,7 +55,7 @@ export default function App() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.page} contentContainerStyle={styles.container}>
       <Text style={styles.title}>WoW Forever Character Lookup</Text>
       <Text style={styles.muted}>US region</Text>
 
@@ -61,6 +72,16 @@ export default function App() {
           <Text>Race: {character.race}</Text>
           <Text>Level: {character.level}</Text>
           <Text>Class: {character.characterClass}</Text>
+
+          <Text style={styles.gearTitle}>Gear</Text>
+          {character.gear === null ? <Text style={styles.muted}>Gear is unavailable.</Text> : null}
+          {character.gear?.length === 0 ? <Text style={styles.muted}>Nothing equipped.</Text> : null}
+          {character.gear?.map((item) => (
+            <View key={item.slot} style={styles.item}>
+              <Text style={styles.slot}>{item.slot}</Text>
+              <Text style={[styles.itemName, { color: QUALITY_COLORS[item.quality] ?? '#222' }]}>{item.name}</Text>
+            </View>
+          ))}
         </View>
       ) : null}
 
@@ -69,12 +90,13 @@ export default function App() {
         <Text style={styles.muted}>Battle.net: {label(battleNetOk)}</Text>
       </View>
       <StatusBar style="auto" />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' },
+  page: { flex: 1, backgroundColor: '#fff' },
+  container: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   title: { fontSize: 24, fontWeight: '600', textAlign: 'center' },
   muted: { color: '#666', marginTop: 4 },
   input: { width: '100%', maxWidth: 320, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginTop: 12 },
@@ -83,5 +105,9 @@ const styles = StyleSheet.create({
   error: { color: '#b00020', marginTop: 16 },
   card: { width: '100%', maxWidth: 320, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 16, marginTop: 16, gap: 4 },
   name: { fontSize: 18, fontWeight: '600' },
+  gearTitle: { fontWeight: '600', marginTop: 12 },
+  item: { flexDirection: 'row', gap: 12 },
+  slot: { width: 80, color: '#666' },
+  itemName: { flex: 1 },
   statuses: { marginTop: 32, alignItems: 'center' },
 });
