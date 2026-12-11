@@ -2,21 +2,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import GearHistory from './components/GearHistory';
+import GearList from './components/GearList';
 import MyCharacters from './components/MyCharacters';
+import type { Item } from './lib/history';
 import { checkSupabase } from './lib/supabase';
 
-type Item = { slot: string; name: string; quality: string };
 type Character = { name: string; race: string; level: number; characterClass: string; gear: Item[] | null };
-
-// Standard WoW rarity colors, darkened where needed to read on white.
-const QUALITY_COLORS: Record<string, string> = {
-  POOR: '#7a7a7a',
-  COMMON: '#222',
-  UNCOMMON: '#137a00',
-  RARE: '#0070dd',
-  EPIC: '#a335ee',
-  LEGENDARY: '#c26100',
-};
 
 const label = (ok: boolean | null) => (ok === null ? 'checking...' : ok ? 'connected' : 'not connected');
 
@@ -84,13 +76,9 @@ export default function App() {
 
           <Text style={styles.gearTitle}>Gear</Text>
           {character.gear === null ? <Text style={styles.muted}>Gear is unavailable.</Text> : null}
-          {character.gear?.length === 0 ? <Text style={styles.muted}>Nothing equipped.</Text> : null}
-          {character.gear?.map((item) => (
-            <View key={item.slot} style={styles.item}>
-              <Text style={styles.slot}>{item.slot}</Text>
-              <Text style={[styles.itemName, { color: QUALITY_COLORS[item.quality] ?? '#222' }]}>{item.name}</Text>
-            </View>
-          ))}
+          {character.gear ? <GearList gear={character.gear} /> : null}
+
+          <GearHistory name={character.name.split(' ')[0]} surname={character.name.split(' ').slice(1).join(' ')} />
         </View>
       ) : null}
 
@@ -115,8 +103,5 @@ const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 320, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 16, marginTop: 16, gap: 4 },
   name: { fontSize: 18, fontWeight: '600' },
   gearTitle: { fontWeight: '600', marginTop: 12 },
-  item: { flexDirection: 'row', gap: 12 },
-  slot: { width: 80, color: '#666' },
-  itemName: { flex: 1 },
   statuses: { marginTop: 32, alignItems: 'center' },
 });

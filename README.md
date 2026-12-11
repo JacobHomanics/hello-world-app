@@ -13,3 +13,5 @@ Live: https://hello-world-app-rust-two.vercel.app (pushes to `main` deploy autom
 The app includes a WoW Forever character lookup (US). The `/api` functions need `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET`; use `vercel dev` to run them locally.
 
 Sign-in uses a Supabase custom provider named `custom:battlenet-oauth` (OAuth2 type, because Supabase cannot read Battle.net's OIDC signing keys) (web only). Database changes are in `supabase/migrations`.
+
+Gear history: the `snapshot-gear` Edge Function runs every minute and saves a snapshot only when level or gear changes. It needs the `BLIZZARD_CLIENT_SECRET` function secret.
