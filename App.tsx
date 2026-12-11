@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import MyCharacters from './components/MyCharacters';
 import { checkSupabase } from './lib/supabase';
 
 type Item = { slot: string; name: string; quality: string };
@@ -36,13 +37,13 @@ export default function App() {
       .catch(() => setBattleNetOk(false));
   }, []);
 
-  async function lookUp() {
+  async function lookUp(first = name, last = surname) {
     if (loading) return;
     setLoading(true);
     setError('');
     setCharacter(null);
     try {
-      const query = new URLSearchParams({ name, surname }).toString();
+      const query = new URLSearchParams({ name: first, surname: last }).toString();
       const res = await fetch(`/api/character?${query}`);
       const data = await res.json();
       if (res.ok) setCharacter(data);
@@ -59,9 +60,17 @@ export default function App() {
       <Text style={styles.title}>WoW Forever Character Lookup</Text>
       <Text style={styles.muted}>US region</Text>
 
+      <MyCharacters
+        onSelect={(first, last) => {
+          setName(first);
+          setSurname(last);
+          lookUp(first, last);
+        }}
+      />
+
       <TextInput style={styles.input} placeholder="First name" value={name} onChangeText={setName} autoCorrect={false} />
-      <TextInput style={styles.input} placeholder="Surname" value={surname} onChangeText={setSurname} autoCorrect={false} onSubmitEditing={lookUp} />
-      <Pressable style={styles.button} onPress={lookUp}>
+      <TextInput style={styles.input} placeholder="Surname" value={surname} onChangeText={setSurname} autoCorrect={false} onSubmitEditing={() => lookUp()} />
+      <Pressable style={styles.button} onPress={() => lookUp()}>
         <Text style={styles.buttonText}>{loading ? 'Looking up...' : 'Look up'}</Text>
       </Pressable>
 
